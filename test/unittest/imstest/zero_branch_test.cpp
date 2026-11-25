@@ -411,16 +411,16 @@ HWTEST_F(ZeroBranchTest, Telephony_CellularCallSupplement_003, Function | Medium
     callSup.EventSetCallWaiting(0, message, 0, 1);
     callSup.EventSetCallWaiting(0, message, 1, 1);
     CallForwardQueryInfoList cFQueryList;
-    callSup.EventGetCallTransferInfo(cFQueryList, message, 0);
+    callSup.EventGetCallTransferInfo(cFQueryList, message, 0, true);
     CallForwardQueryResult queryResult;
-    callSup.BuildCallForwardQueryInfo(queryResult, message, 0);
-    callSup.BuildCallForwardQueryInfo(queryResult, message, 1);
+    callSup.BuildCallForwardQueryInfo(queryResult, message, 0, true);
+    callSup.BuildCallForwardQueryInfo(queryResult, message, 1, true);
     queryResult.classx = 1;
-    callSup.BuildCallForwardQueryInfo(queryResult, message, 0);
+    callSup.BuildCallForwardQueryInfo(queryResult, message, 0, true);
     queryResult.status = 1;
-    callSup.BuildCallForwardQueryInfo(queryResult, message, 0);
+    callSup.BuildCallForwardQueryInfo(queryResult, message, 0, true);
     queryResult.reason = 2;
-    callSup.BuildCallForwardQueryInfo(queryResult, message, 0);
+    callSup.BuildCallForwardQueryInfo(queryResult, message, 0, true);
     std::string targetNumber = "1234567";
     callSup.EventSetCallTransferInfo(0, message, 0, 1, targetNumber);
     callSup.EventSetCallTransferInfo(0, message, 1, 1, targetNumber);
@@ -432,8 +432,8 @@ HWTEST_F(ZeroBranchTest, Telephony_CellularCallSupplement_003, Function | Medium
     callSup.EventUssdNotify(ussdNoticeInfo, SIM1_SLOTID);
     RadioResponseInfo response;
     callSup.EventCloseUnFinishedUssd(response);
-    callSup.GetCallTransferInfo(SIM1_SLOTID, CallTransferType::TRANSFER_TYPE_UNCONDITIONAL);
-    ASSERT_EQ(callSup.GetCallTransferInfo(SIM2_SLOTID, CallTransferType::TRANSFER_TYPE_UNCONDITIONAL),
+    callSup.GetCallTransferInfo(SIM1_SLOTID, CallTransferType::TRANSFER_TYPE_UNCONDITIONAL, true);
+    ASSERT_EQ(callSup.GetCallTransferInfo(SIM2_SLOTID, CallTransferType::TRANSFER_TYPE_UNCONDITIONAL, true),
         TELEPHONY_SUCCESS);
 }
 
@@ -725,7 +725,7 @@ HWTEST_F(ZeroBranchTest, Telephony_CellularCallSupplement_009, Function | Medium
     ASSERT_EQ(callSup.SetCallTransferInfoByIms(SIM1_SLOTID, cfInfo, command), TELEPHONY_SUCCESS);
 #endif
     ASSERT_EQ(callSup.SetCallTransferInfo(SIM1_SLOTID, cfInfo), TELEPHONY_ERR_ARGUMENT_INVALID);
-    ASSERT_NE(callSup.GetCallTransferInfo(SIM1_SLOTID, CallTransferType::TRANSFER_TYPE_UNCONDITIONAL),
+    ASSERT_NE(callSup.GetCallTransferInfo(SIM1_SLOTID, CallTransferType::TRANSFER_TYPE_UNCONDITIONAL, true),
         TELEPHONY_SUCCESS);
     bool activate = true;
     ASSERT_EQ(callSup.SetCallWaiting(SIM1_SLOTID, activate), TELEPHONY_SUCCESS);
@@ -1198,6 +1198,97 @@ HWTEST_F(ZeroBranchTest, Telephony_CellularCallConfig_UpdateImsVoiceCapabilities
     config.UpdateImsVoiceCapabilities(SIM2_SLOTID, imsCapabilityList2);
     ASSERT_EQ(imsCapabilityList1.imsCapabilities.size(), 2);
     ASSERT_EQ(imsCapabilityList2.imsCapabilities.size(), 1);
+}
+
+/**
+ * @tc.number   Telephony_CellularCallImsControl_SetSilentCsRedialFlag_001
+ * @tc.name     Test SetSilentCsRedialFlag with true
+ * @tc.desc     Function test - set silent cs redial flag to true, verify member isSilentCsRedial_ is true
+ */
+HWTEST_F(ZeroBranchTest, Telephony_CellularCallImsControl_SetSilentCsRedialFlag_001, Function | MediumTest | Level3)
+{
+    IMSControl imsControl;
+    ASSERT_FALSE(imsControl.isSilentCsRedial_);
+    imsControl.SetSilentCsRedialFlag(true);
+    ASSERT_TRUE(imsControl.isSilentCsRedial_);
+}
+
+/**
+ * @tc.number   Telephony_CellularCallImsControl_SetSilentCsRedialFlag_002
+ * @tc.name     Test SetSilentCsRedialFlag with false
+ * @tc.desc     Function test - set silent cs redial flag to false, verify member isSilentCsRedial_ is false
+ */
+HWTEST_F(ZeroBranchTest, Telephony_CellularCallImsControl_SetSilentCsRedialFlag_002, Function | MediumTest | Level3)
+{
+    IMSControl imsControl;
+    imsControl.isSilentCsRedial_ = true;
+    imsControl.SetSilentCsRedialFlag(false);
+    ASSERT_FALSE(imsControl.isSilentCsRedial_);
+}
+
+/**
+ * @tc.number   Telephony_CellularCallImsControl_ReportHangUpInfo_004
+ * @tc.name     Test ReportHangUpInfo reports normally when both flags are false
+ * @tc.desc     Function test - verify normal report path when isIgnoredIncomingCall_ and isSilentCsRedial_ are false
+ */
+HWTEST_F(ZeroBranchTest, Telephony_CellularCallImsControl_ReportHangUpInfo_004, Function | MediumTest | Level3)
+{
+    AccessToken token;
+    IMSControl imsControl;
+    ASSERT_FALSE(imsControl.isIgnoredIncomingCall_);
+    ASSERT_FALSE(imsControl.isSilentCsRedial_);
+    ASSERT_EQ(imsControl.ReportHangUpInfo(SIM1_SLOTID), TELEPHONY_SUCCESS);
+    ASSERT_FALSE(imsControl.isIgnoredIncomingCall_);
+    ASSERT_FALSE(imsControl.isSilentCsRedial_);
+    ASSERT_TRUE(imsControl.connectionMap_.empty());
+}
+
+/**
+ * @tc.number   Telephony_CellularCallImsControl_ReportHangUpInfo_005
+ * @tc.name     Test ReportHangUpInfo suppresses report when isSilentCsRedial_ is true
+ * @tc.desc     Function test - verify report is suppressed and isSilentCsRedial_ is reset to false
+ */
+HWTEST_F(ZeroBranchTest, Telephony_CellularCallImsControl_ReportHangUpInfo_005, Function | MediumTest | Level3)
+{
+    AccessToken token;
+    IMSControl imsControl;
+    imsControl.isSilentCsRedial_ = true;
+    ASSERT_EQ(imsControl.ReportHangUpInfo(SIM1_SLOTID), TELEPHONY_SUCCESS);
+    ASSERT_FALSE(imsControl.isSilentCsRedial_);
+    ASSERT_TRUE(imsControl.connectionMap_.empty());
+}
+
+/**
+ * @tc.number   Telephony_CellularCallImsControl_ReportHangUpInfo_006
+ * @tc.name     Test ReportHangUpInfo resets both flags when both are true
+ * @tc.desc     Function test - verify both isIgnoredIncomingCall_ and isSilentCsRedial_ are reset simultaneously
+ */
+HWTEST_F(ZeroBranchTest, Telephony_CellularCallImsControl_ReportHangUpInfo_006, Function | MediumTest | Level3)
+{
+    AccessToken token;
+    IMSControl imsControl;
+    imsControl.isIgnoredIncomingCall_ = true;
+    imsControl.isSilentCsRedial_ = true;
+    ASSERT_EQ(imsControl.ReportHangUpInfo(SIM1_SLOTID), TELEPHONY_SUCCESS);
+    ASSERT_FALSE(imsControl.isIgnoredIncomingCall_);
+    ASSERT_FALSE(imsControl.isSilentCsRedial_);
+}
+
+/**
+ * @tc.number   Telephony_CellularCallImsControl_ReportHangUpInfo_007
+ * @tc.name     Test silent cs redial flag is consumed once by ReportHangUpInfo
+ * @tc.desc     Function test - first call suppresses report and resets flag, second call goes normal report path
+ */
+HWTEST_F(ZeroBranchTest, Telephony_CellularCallImsControl_ReportHangUpInfo_007, Function | MediumTest | Level3)
+{
+    AccessToken token;
+    IMSControl imsControl;
+    imsControl.isSilentCsRedial_ = true;
+    ASSERT_EQ(imsControl.ReportHangUpInfo(SIM1_SLOTID), TELEPHONY_SUCCESS);
+    ASSERT_FALSE(imsControl.isSilentCsRedial_);
+    ASSERT_EQ(imsControl.ReportHangUpInfo(SIM1_SLOTID), TELEPHONY_SUCCESS);
+    ASSERT_FALSE(imsControl.isSilentCsRedial_);
+    ASSERT_TRUE(imsControl.connectionMap_.empty());
 }
 } // namespace Telephony
 } // namespace OHOS

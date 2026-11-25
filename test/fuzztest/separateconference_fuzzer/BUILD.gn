@@ -15,6 +15,7 @@
 import("//build/config/features.gni")
 import("//build/ohos.gni")
 import("//build/test.gni")
+import("//base/telephony/cellular_call/cellularcall.gni")
 CELLULAR_CALL_PATH = "../../.."
 
 ##############################fuzztest##########################################
@@ -34,7 +35,7 @@ ohos_fuzztest("SeparateConferenceFuzzTest") {
   ]
 
   deps = [
-    "${CELLULAR_CALL_PATH}:tel_cellular_call",
+    "${CELLULAR_CALL_PATH}/test:cellular_call_test_base",
     "${CELLULAR_CALL_PATH}/interfaces/innerkits/ims:tel_ims_call_api",
     "${CELLULAR_CALL_PATH}/interfaces/innerkits/satellite:tel_satellite_call_api",
   ]
@@ -51,7 +52,7 @@ ohos_fuzztest("SeparateConferenceFuzzTest") {
     "core_service:libtel_common",
     "core_service:tel_core_service_api",
     "eventhandler:libeventhandler",
-    "ffrt:libffrt",
+    "core_service:ffrt_mocked",
     "graphic_surface:surface",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
@@ -67,6 +68,7 @@ ohos_fuzztest("SeparateConferenceFuzzTest") {
     "TELEPHONY_LOG_TAG = \"CellularCallFuzzTest\"",
     "LOG_DOMAIN = 0xD000F00",
   ]
+  defines += global_defines
 
   cflags = [
     "-g",

@@ -35,7 +35,7 @@ ohos_fuzztest("SatelliteCallRequestFuzzTest") {
   ]
 
   deps = [
-    "${CELLULAR_CALL_PATH}:tel_cellular_call",
+    "${CELLULAR_CALL_PATH}/test:cellular_call_test_base",
     "${CELLULAR_CALL_PATH}/interfaces/innerkits/satellite:tel_satellite_call_api",
   ]
 
@@ -51,7 +51,7 @@ ohos_fuzztest("SatelliteCallRequestFuzzTest") {
     "core_service:libtel_common",
     "core_service:tel_core_service_api",
     "eventhandler:libeventhandler",
-    "ffrt:libffrt",
+    "core_service:ffrt_mocked",
     "graphic_surface:surface",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
@@ -67,22 +67,13 @@ ohos_fuzztest("SatelliteCallRequestFuzzTest") {
     "TELEPHONY_LOG_TAG = \"SatelliteCallRequestFuzzTest\"",
     "LOG_DOMAIN = 0xD000F00",
   ]
-
+  defines += global_defines
+  
   cflags = [
     "-g",
     "-O0",
     "-Wno-unused-variable",
     "-fno-omit-frame-pointer",
-    "-flto",
-    "-fsanitize=cfi",
-    "-fsanitize-cfi-cross-dso",
-    "-fvisibility=hidden",
-  ]
-
-  ldflags = [
-    "-flto",
-    "-fsanitize=cfi",
-    "-fsanitize-cfi-cross-dso",
   ]
 
   sources = [

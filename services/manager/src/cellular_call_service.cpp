@@ -1109,7 +1109,8 @@ int32_t CellularCallService::SetCallTransferInfo(int32_t slotId, const CallTrans
     if (cTInfo.settingType == CallTransferSettingType::CALL_TRANSFER_DISABLE) {
         DelayedSingleton<CellularCallHiSysEvent>::GetInstance()->SetCallForwardingInfo(
             slotId, false, cTInfo.transferNum);
-    } else if (cTInfo.settingType == CallTransferSettingType::CALL_TRANSFER_ENABLE) {
+    } else if (cTInfo.settingType == CallTransferSettingType::CALL_TRANSFER_ENABLE ||
+        cTInfo.settingType == CallTransferSettingType::CALL_TRANSFER_REGISTRATION) {
         DelayedSingleton<CellularCallHiSysEvent>::GetInstance()->SetCallForwardingInfo(
             slotId, true, cTInfo.transferNum);
     }
@@ -1126,7 +1127,8 @@ int32_t CellularCallService::CanSetCallTransferTime(int32_t slotId, bool &result
     return cellularCallSupplement.CanSetCallTransferTime(slotId, result);
 }
 
-int32_t CellularCallService::GetCallTransferInfo(int32_t slotId, CallTransferType type)
+int32_t CellularCallService::GetCallTransferInfo(int32_t slotId, CallTransferType type,
+    bool isIncludeCallForwardingNumber)
 {
     TELEPHONY_LOGD("CellularCallService::GetCallTransferInfo");
     if (!IsValidSlotId(slotId)) {
@@ -1134,7 +1136,7 @@ int32_t CellularCallService::GetCallTransferInfo(int32_t slotId, CallTransferTyp
         return CALL_ERR_INVALID_SLOT_ID;
     }
     CellularCallSupplement cellularCallSupplement;
-    return cellularCallSupplement.GetCallTransferInfo(slotId, type);
+    return cellularCallSupplement.GetCallTransferInfo(slotId, type, isIncludeCallForwardingNumber);
 }
 
 std::shared_ptr<CSControl> CellularCallService::GetCsControl(int32_t slotId)
