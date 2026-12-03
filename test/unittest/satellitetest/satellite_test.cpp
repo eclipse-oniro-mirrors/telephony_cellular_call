@@ -177,13 +177,13 @@ HWTEST_F(SatelliteTest, Satellite_call_DialCall_0001, Function | MediumTest | Le
     ASSERT_TRUE(telephonyService != nullptr);
     if (HasSimCard(SIM1_SLOTID)) {
         int32_t ret = TestDialCallBySatellite(SIM1_SLOTID, PHONE_NUMBER);
-        EXPECT_NE(ret, TELEPHONY_ERR_ARGUMENT_INVALID);
+        EXPECT_TRUE(ret == TELEPHONY_SUCCESS || ret == TELEPHONY_ERR_NETWORK_NOT_IN_SERVICE);
         ret = TestDialCallBySatellite(INVALID_SLOTID, PHONE_NUMBER);
         EXPECT_EQ(ret, CALL_ERR_INVALID_SLOT_ID);
     }
     if (HasSimCard(SIM2_SLOTID)) {
         int32_t ret = TestDialCallBySatellite(SIM2_SLOTID, PHONE_NUMBER);
-        EXPECT_NE(ret, TELEPHONY_ERR_ARGUMENT_INVALID);
+        EXPECT_TRUE(ret == TELEPHONY_SUCCESS || ret == TELEPHONY_ERR_NETWORK_NOT_IN_SERVICE);
         ret = TestDialCallBySatellite(INVALID_SLOTID, PHONE_NUMBER);
         EXPECT_EQ(ret, CALL_ERR_INVALID_SLOT_ID);
     }
